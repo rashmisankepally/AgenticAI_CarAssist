@@ -17,6 +17,9 @@ localPort = 18804
 [services.development]
 run = "streamlit run app.py"
 
+[services.production]
+run = "streamlit run artifacts/car-matcher/app.py --server.port 18804 --server.headless true --server.enableCORS false --server.enableXsrfProtection false"
+
 [services.env]
 PORT = "18804"
 BASE_PATH = "/"
