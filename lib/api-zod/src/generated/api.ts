@@ -14,3 +14,78 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Returns the current authenticated user
+ * @summary Get current user
+ */
+export const GetCurrentAuthUserResponse = zod.object({
+  isAuthenticated: zod.boolean(),
+  user: zod
+    .object({
+      id: zod.string(),
+      username: zod.string().optional(),
+      firstName: zod.string().optional(),
+      lastName: zod.string().optional(),
+      profileImage: zod.string().optional(),
+    })
+    .optional(),
+});
+
+/**
+ * Returns car recommendations based on user preferences
+ * @summary Match cars based on preferences
+ */
+export const MatchCarsBody = zod.object({
+  budget: zod
+    .string()
+    .describe(
+      'Budget range (e.g., \"under_20k\", \"20k_40k\", \"40k_60k\", \"over_60k\")',
+    ),
+  bodyStyle: zod
+    .string()
+    .describe(
+      'Preferred body style (e.g., \"sedan\", \"suv\", \"truck\", \"coupe\", \"convertible\", \"minivan\", \"hatchback\")',
+    ),
+  fuelType: zod
+    .string()
+    .describe(
+      'Fuel preference (e.g., \"gasoline\", \"hybrid\", \"electric\", \"diesel\")',
+    ),
+  primaryUse: zod
+    .string()
+    .describe(
+      'Primary use case (e.g., \"commuting\", \"family\", \"off_road\", \"performance\", \"hauling\")',
+    ),
+  passengers: zod
+    .string()
+    .optional()
+    .describe(
+      'Number of passengers needed (e.g., \"2\", \"4\", \"5\", \"7_plus\")',
+    ),
+  priorities: zod
+    .array(zod.string())
+    .optional()
+    .describe(
+      'User priorities (e.g., [\"fuel_economy\", \"reliability\", \"performance\", \"luxury\", \"cargo_space\", \"safety\"])',
+    ),
+});
+
+export const MatchCarsResponse = zod.object({
+  matches: zod.array(
+    zod.object({
+      make: zod.string(),
+      model: zod.string(),
+      year: zod.string(),
+      matchScore: zod.number(),
+      priceRange: zod.string(),
+      description: zod.string(),
+      pros: zod.array(zod.string()),
+      cons: zod.array(zod.string()),
+      fuelEconomy: zod.string().optional(),
+      bodyStyle: zod.string(),
+      fuelType: zod.string(),
+    }),
+  ),
+  summary: zod.string(),
+});

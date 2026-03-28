@@ -1,0 +1,16 @@
+packages:
+  "framer-motion": "For premium page transitions and staggered list animations"
+  "react-hook-form": "For robust form state management"
+  "@hookform/resolvers": "For Zod validation integration"
+  "zod": "For form schema validation"
+  "clsx": "For conditional class merging"
+  "tailwind-merge": "For merging tailwind classes safely"
+
+images:
+  - path: "artifacts/car-matcher/public/images/hero-car.png"
+    description: "Sleek modern automotive abstract background featuring a dark silhouette of a sports car with subtle metallic blue and silver lighting accents, premium studio lighting, shallow depth of field, minimalist and professional"
+    aspect_ratio: "16:9"
+
+notes:
+  - "Assuming useAuth() from @workspace/replit-auth-web provides { user, isAuthenticated, login, logout }"
+  - "Assuming useMatchCars() from @workspace/api-client-react provides the mutation for POST /api/cars/match"

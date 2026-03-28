@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: cars
+    description: Car matching
 paths:
   /healthz:
     get:
@@ -24,6 +28,47 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/user:
+    get:
+      operationId: getCurrentAuthUser
+      tags: [auth]
+      summary: Get current user
+      description: Returns the current authenticated user
+      responses:
+        "200":
+          description: Current auth state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetCurrentAuthUserResponse"
+
+  /cars/match:
+    post:
+      operationId: matchCars
+      tags: [cars]
+      summary: Match cars based on preferences
+      description: Returns car recommendations based on user preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CarPreferences"
+      responses:
+        "200":
+          description: Matched cars
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CarMatchResults"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +79,155 @@ components:
       required:
         - status
 
+    GetCurrentAuthUserResponse:
+      type: object
+      properties:
+        isAuthenticated:
+          type: boolean
+        user:
+          $ref: "#/components/schemas/AuthUser"
+      required:
+        - isAuthenticated
+
+    AuthUser:
+      type: object
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        profileImage:
+          type: string
+      required:
+        - id
+
+    CarPreferences:
+      type: object
+      properties:
+        budget:
+          type: string
+          description: Budget range (e.g., "under_20k", "20k_40k", "40k_60k", "over_60k")
+        bodyStyle:
+          type: string
+          description: Preferred body style (e.g., "sedan", "suv", "truck", "coupe", "convertible", "minivan", "hatchback")
+        fuelType:
+          type: string
+          description: Fuel preference (e.g., "gasoline", "hybrid", "electric", "diesel")
+        primaryUse:
+          type: string
+          description: Primary use case (e.g., "commuting", "family", "off_road", "performance", "hauling")
+        passengers:
+          type: string
+          description: Number of passengers needed (e.g., "2", "4", "5", "7_plus")
+        priorities:
+          type: array
+          items:
+            type: string
+          description: User priorities (e.g., ["fuel_economy", "reliability", "performance", "luxury", "cargo_space", "safety"])
+      required:
+        - budget
+        - bodyStyle
+        - fuelType
+        - primaryUse
+
+    CarMatch:
+      type: object
+      properties:
+        make:
+          type: string
+        model:
+          type: string
+        year:
+          type: string
+        matchScore:
+          type: number
+        priceRange:
+          type: string
+        description:
+          type: string
+        pros:
+          type: array
+          items:
+            type: string
+        cons:
+          type: array
+          items:
+            type: string
+        fuelEconomy:
+          type: string
+        bodyStyle:
+          type: string
+        fuelType:
+          type: string
+      required:
+        - make
+        - model
+        - year
+        - matchScore
+        - priceRange
+        - description
+        - pros
+        - cons
+        - bodyStyle
+        - fuelType
+
+    CarMatchResults:
+      type: object
+      properties:
+        matches:
+          type: array
+          items:
+            $ref: "#/components/schemas/CarMatch"
+        summary:
+          type: string
+      required:
+        - matches
+        - summary
+
+    ExchangeMobileAuthorizationCodeBody:
+      type: object
+      properties:
+        code:
+          type: string
+        state:
+          type: string
+        nonce:
+          type: string
+        codeVerifier:
+          type: string
+        redirectUri:
+          type: string
+      required:
+        - code
+        - state
+        - nonce
+        - codeVerifier
+        - redirectUri
+
+    ExchangeMobileAuthorizationCodeResponse:
+      type: object
+      properties:
+        sessionToken:
+          type: string
+      required:
+        - sessionToken
+
+    LogoutMobileSessionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

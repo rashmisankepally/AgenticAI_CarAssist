@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Car Match Finder"
+version = "1.0.0"
+id = "artifacts/car-matcher"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18804
+
+[services.development]
+run = "pnpm --filter @workspace/car-matcher run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/car-matcher", "run", "build" ]
+publicDir = "artifacts/car-matcher/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18804"
+BASE_PATH = "/"

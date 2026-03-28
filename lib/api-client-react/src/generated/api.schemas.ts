@@ -8,3 +8,70 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface AuthUser {
+  id: string;
+  username?: string;
+  firstName?: string;
+  lastName?: string;
+  profileImage?: string;
+}
+
+export interface GetCurrentAuthUserResponse {
+  isAuthenticated: boolean;
+  user?: AuthUser;
+}
+
+export interface CarPreferences {
+  /** Budget range (e.g., "under_20k", "20k_40k", "40k_60k", "over_60k") */
+  budget: string;
+  /** Preferred body style (e.g., "sedan", "suv", "truck", "coupe", "convertible", "minivan", "hatchback") */
+  bodyStyle: string;
+  /** Fuel preference (e.g., "gasoline", "hybrid", "electric", "diesel") */
+  fuelType: string;
+  /** Primary use case (e.g., "commuting", "family", "off_road", "performance", "hauling") */
+  primaryUse: string;
+  /** Number of passengers needed (e.g., "2", "4", "5", "7_plus") */
+  passengers?: string;
+  /** User priorities (e.g., ["fuel_economy", "reliability", "performance", "luxury", "cargo_space", "safety"]) */
+  priorities?: string[];
+}
+
+export interface CarMatch {
+  make: string;
+  model: string;
+  year: string;
+  matchScore: number;
+  priceRange: string;
+  description: string;
+  pros: string[];
+  cons: string[];
+  fuelEconomy?: string;
+  bodyStyle: string;
+  fuelType: string;
+}
+
+export interface CarMatchResults {
+  matches: CarMatch[];
+  summary: string;
+}
+
+export interface ExchangeMobileAuthorizationCodeBody {
+  code: string;
+  state: string;
+  nonce: string;
+  codeVerifier: string;
+  redirectUri: string;
+}
+
+export interface ExchangeMobileAuthorizationCodeResponse {
+  sessionToken: string;
+}
+
+export interface LogoutMobileSessionResponse {
+  success: boolean;
+}
+
+export interface ErrorResponse {
+  error: string;
+}
