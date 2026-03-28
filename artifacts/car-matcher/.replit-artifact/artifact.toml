@@ -15,16 +15,7 @@ paths = [ "/" ]
 localPort = 18804
 
 [services.development]
-run = "pnpm --filter @workspace/car-matcher run dev"
-
-[services.production]
-build = [ "pnpm", "--filter", "@workspace/car-matcher", "run", "build" ]
-publicDir = "artifacts/car-matcher/dist/public"
-serve = "static"
-
-[[services.production.rewrites]]
-from = "/*"
-to = "/index.html"
+run = "streamlit run app.py"
 
 [services.env]
 PORT = "18804"
