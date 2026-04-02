@@ -7,7 +7,7 @@ import re
 
 # ── Page config ──────────────────────────────────────────────────────────────
 st.set_page_config(
-    page_title="CarMatch Finder",
+    page_title="CarAssist",
     page_icon="🚗",
     layout="centered",
 )
@@ -43,7 +43,6 @@ def match_cars_with_gemini(preferences: dict) -> dict:
         "performance": "Performance",
         "luxury": "Luxury",
         "cargo_space": "Cargo Space",
-        "safety": "Safety",
     }
 
     priorities_str = ", ".join(
@@ -60,47 +59,58 @@ You are an expert automotive advisor. A car buyer has provided the following pre
 - Passengers needed: {preferences.get("passengers", "").replace("_", " ").title()}
 - Priorities: {priorities_str}
 
-Based on these preferences, recommend the TOP 4 best-matching car makes and models available for purchase in the United States in 2024-2025.
+Task: Recommend the TOP 4 best-matching car makes and models available for purchase in the United States in 2024-2026.
 
-Return ONLY a valid JSON object in this exact format (no markdown, no code blocks, just raw JSON):
+Return ONLY a valid JSON object with this exact shape (no markdown, no code fences, no backticks, no commentary):
 {{
-  "summary": "A 2-3 sentence summary explaining why these cars match the buyer's needs.",
   "matches": [
     {{
-      "rank": 1,
       "make": "Toyota",
       "model": "Camry",
-      "year": "2024",
-      "trim": "XLE Hybrid",
-      "price_range": "$28,000 – $36,000",
-      "match_score": 95,
-      "why_it_fits": "2-3 sentences explaining why this specific car matches the buyer's criteria.",
-      "pros": ["Excellent reliability", "Great fuel economy", "Comfortable ride"],
-      "cons": ["Not very sporty", "Conservative styling"],
-      "fuel_economy": "51 city / 53 hwy MPG",
-      "key_specs": "2.5L Hybrid 4-cyl, 208 hp, FWD/AWD"
-    }},
-    ...
+      "why_it_fits": "Explain why this exact make/model fits the buyer in 2-3 sentences.",
+      "pros": ["Pros (short strings)"],
+      "cons": ["Cons (short strings)"]
+    }}
   ]
 }}
+
+Rules:
+- Populate "matches" with exactly 4 objects.
+- Do NOT include keys other than: make, model, why_it_fits, pros, cons (and the top-level "matches").
+- No ellipses, no placeholders like "...".
+- Use double quotes for all strings/keys.
 """
+
+    def parse_gemini_json(raw_text: str) -> dict:
+        # Gemini sometimes wraps JSON in markdown fences or includes extra text.
+        cleaned = raw_text.strip()
+        cleaned = re.sub(r"```(?:json)?\s*([\s\S]*?)\s*```", r"\1", cleaned).strip()
+
+        start = cleaned.find("{")
+        end = cleaned.rfind("}")
+        if start != -1 and end != -1 and end > start:
+            cleaned = cleaned[start : end + 1].strip()
+
+        try:
+            return json.loads(cleaned)
+        except json.JSONDecodeError:
+            # Common repair: remove trailing commas before } or ].
+            repaired = re.sub(r",\s*([}\]])", r"\1", cleaned)
+            return json.loads(repaired)
 
     try:
         response = gemini_client.models.generate_content(
             model="gemini-2.5-flash",
             contents=prompt,
             config=types.GenerateContentConfig(
-                temperature=0.7,
+                # Lower temperature helps the model stick to strict JSON output.
+                temperature=0.2,
                 max_output_tokens=2048,
             ),
         )
         raw = response.text.strip()
 
-        # Strip markdown code fences if present
-        raw = re.sub(r"^```(?:json)?\s*", "", raw)
-        raw = re.sub(r"\s*```$", "", raw)
-
-        return json.loads(raw)
+        return parse_gemini_json(raw)
     except json.JSONDecodeError as e:
         return {"error": f"Could not parse Gemini response: {e}", "raw": raw}
     except Exception as e:
@@ -216,7 +226,6 @@ def page_preferences():
                 "performance": "🏎️ Performance",
                 "luxury": "💎 Luxury",
                 "cargo_space": "📦 Cargo Space",
-                "safety": "🛡️ Safety",
             }
 
             priorities = []
@@ -256,6 +265,8 @@ def page_preferences():
         results = st.session_state.results
 
         if "error" in results:
+            with st.expander("Raw Gemini response (debug)"):
+                st.code(results.get("raw", ""), language="json")
             st.error(f"Something went wrong: {results['error']}")
             return
 
@@ -271,52 +282,35 @@ def page_preferences():
             return
 
         for i, car in enumerate(matches):
-            rank = car.get("rank", i + 1)
+            # AI output is intentionally minimal (make/model/why/pros/cons).
             make = car.get("make", "")
             model = car.get("model", "")
-            year = car.get("year", "")
-            trim = car.get("trim", "")
-            price = car.get("price_range", "")
-            score = car.get("match_score", 0)
             why = car.get("why_it_fits", "")
             pros = car.get("pros", [])
             cons = car.get("cons", [])
-            economy = car.get("fuel_economy", "")
-            specs = car.get("key_specs", "")
 
             medal = ["🥇", "🥈", "🥉", "🏅"][min(i, 3)]
+            rank = i + 1
 
             with st.container(border=True):
-                col_left, col_score = st.columns([3, 1])
+                col_left, _ = st.columns([3, 1])
                 with col_left:
-                    st.markdown(f"### {medal} #{rank} — {year} {make} {model}")
-                    if trim:
-                        st.caption(f"Recommended trim: {trim}")
-                with col_score:
-                    st.metric("Match Score", f"{score}%")
+                    st.markdown(f"### {medal} #{rank} — {make} {model}")
 
-                st.progress(score / 100)
+                    if why:
+                        st.markdown(f"**🎯 Why it fits you:** {why}")
 
-                st.markdown(f"**💰 Price Range:** {price}")
-                if specs:
-                    st.markdown(f"**⚙️ Key Specs:** {specs}")
-                if economy:
-                    st.markdown(f"**⛽ Fuel Economy:** {economy}")
-
-                if why:
-                    st.markdown(f"**🎯 Why it fits you:** {why}")
-
-                col_pros, col_cons = st.columns(2)
-                with col_pros:
-                    if pros:
-                        st.markdown("**✅ Pros**")
-                        for p in pros:
-                            st.markdown(f"- {p}")
-                with col_cons:
-                    if cons:
-                        st.markdown("**⚠️ Cons**")
-                        for c in cons:
-                            st.markdown(f"- {c}")
+                    col_pros, col_cons = st.columns(2)
+                    with col_pros:
+                        if pros:
+                            st.markdown("**✅ Pros**")
+                            for p in pros:
+                                st.markdown(f"- {p}")
+                    with col_cons:
+                        if cons:
+                            st.markdown("**⚠️ Cons**")
+                            for c in cons:
+                                st.markdown(f"- {c}")
 
         st.divider()
         if st.button("🔄 Start Over with New Preferences"):
